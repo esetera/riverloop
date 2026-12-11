@@ -300,9 +300,9 @@ function gate(scene: T.Scene, route: LoopRoute, at: number, { beam, metal, paint
   arch.add(sign)
 }
 
-function balloonModel({ beam, metal, painted }: PostMaterials) {
+export function balloonModel({ beam, metal, painted }: PostMaterials, fabric = '#bb5837') {
   const add = box(beam)
-  const rust = new T.MeshLambertMaterial({ color: '#bb5837' })
+  const rust = new T.MeshLambertMaterial({ color: fabric })
   const envelope = new T.SphereGeometry(1, 24, 18)
   envelope.clearGroups()
   const vertices = envelope.attributes.position

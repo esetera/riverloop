@@ -18,7 +18,9 @@ import { makeArtScene } from './art-world.ts'
 import { makeUmbraScene } from './umbra-world.ts'
 import { makeTideglassScene } from './tideglass-world.ts'
 import { makeWindOrganScene } from './wind-organ-world.ts'
-import { makeCloudpostScene } from './cloudpost-world.ts'
+import { addGates } from './gates.ts'
+import { scenarios } from './scenarios.ts'
+import { balloonModel, makeCloudpostScene } from './cloudpost-world.ts'
 import type { ThoughtRide } from './thinking.ts'
 import { makeBerkeleyScene, makeGackaScene, makePonsonbyScene } from './place-worlds.ts'
 import { makeRoadContact } from './road-contact.ts'
@@ -77,6 +79,17 @@ function makeValleyScene(route: LoopRoute): CourseScene {
   const windmill = addVillage(scene)
   const bridge = addRoadside(scene, route)
   const birds = addBirds(scene)
+  const basket = {
+    beam: new T.BoxGeometry(),
+    metal: new T.MeshLambertMaterial({ color: '#52392e' }),
+    painted: new T.MeshLambertMaterial({ color: '#fff0be' }),
+  }
+  const balloons = ['#ed5329', '#007f87', '#df9436'].map((color, i) => {
+    const balloon = balloonModel(basket, color)
+    balloon.scale.setScalar([1.42, 1.1, .85][i])
+    detail.add(balloon)
+    return balloon
+  })
   const animateValley = addValleyLife(scene, route)
   return {
     scene, detail, sunlight, shadows: true,
@@ -92,6 +105,12 @@ function makeValleyScene(route: LoopRoute): CourseScene {
     animate(time, eye) {
       sky.sky.position.copy(eye)
       sky.time.value = water.time.value = time
+      balloons.forEach((balloon, i) => {
+        const drift = time * .017 + i
+        balloon.position.set(156 - i * 31 + 38 * Math.sin(drift),
+          27 + i * 10 + 3 * Math.sin(drift * 3), -65 - i * 47 + 22 * Math.cos(drift))
+        balloon.rotation.y = drift
+      })
       windmill.rotation.z = .42 - time * .22
       birds.position.set(
         85 + 48 * Math.sin(time * .048),
@@ -115,7 +134,7 @@ const scenery: Record<ScenarioId, (route: LoopRoute) => CourseScene> = {
 function makeCourse(route: LoopRoute, scenario: ScenarioId) {
   const course = scenery[scenario](route)
   addGradeSigns(course.scene, route, scenario)
-  return course
+  return { ...course, gates: addGates(course.scene, route, scenarios[scenario].start) }
 }
 
 function disposeScene(course: CourseScene) {
@@ -153,7 +172,8 @@ export class RideWorld {
   private readonly projected = Array.from({ length: 4 }, () => new T.Vector3())
   private readonly reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)')
   private linkElements: HTMLAnchorElement[] = []
-  private course: CourseScene
+  checkpoints = true
+  private course: ReturnType<typeof makeCourse>
   private ghosts: ReturnType<typeof makeGhostCyclist>[]
   private previewMix = 1
   private sceneryTime = 0
@@ -249,6 +269,8 @@ export class RideWorld {
       rider.rotation.set(-pitch, Math.atan2(tangent.x, tangent.z), 0, 'YXZ')
       animate(pose.distance, pose.opacity, this.reducedMotion.matches)
     })
+    this.course.gates(distance, linkable && this.checkpoints, this.sceneryTime,
+      this.quality !== 'light' && !this.reducedMotion.matches)
     this.course.animate(this.sceneryTime, eye, distance)
     this.renderer.render(this.course.scene, this.camera)
     this.drawLinks(linkable)

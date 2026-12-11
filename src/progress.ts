@@ -15,6 +15,7 @@ export type RideProgress = {
   discovered: ScenarioId[]
   ghosts: Partial<Record<GhostKey, number[]>>
   cadenceGhosts?: Partial<Record<ScenarioId, CadenceGhostHistory>>
+  stamps?: ScenarioId[]
   missions?: ScenarioId[]
   longest?: number
   bestClimbs?: Partial<Record<ScenarioId, number>>
@@ -81,12 +82,13 @@ export class LapRecorder {
 
   constructor(lapLength: number) { this.lapLength = lapLength }
 
-  update(elapsed: number, distance: number) {
+  update(elapsed: number, distance: number, onSplit?: (split: number, time: number) => void) {
     let completed: number[] | undefined
     for (let at = this.nextSplit * this.lapLength / lapSplits; at <= distance; at = ++this.nextSplit * this.lapLength / lapSplits) {
       const fraction = (at - this.lastDistance) / (distance - this.lastDistance)
       const time = this.lastTime + fraction * (elapsed - this.lastTime)
       this.times.push(time - this.startTime)
+      onSplit?.(this.times.length - 1, time)
       if (this.times.length === lapSplits + 1) {
         completed = this.times
         this.times = [0]

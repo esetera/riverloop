@@ -126,6 +126,12 @@
           </label>
           <button type="button" class="begin primary" id="start-ride" aria-describedby="route-name">Start ride <svg class="icon" aria-hidden="true"><use href="#arrow-icon"/></svg></button>
           <button type="button" id="show-mission" class="text-button" aria-controls="mission-plan">View scenic mission ↓</button>
+          <details class="passport">
+            <summary id="passport-label">Route passport</summary>
+            <p>Finish a lap to stamp a route. Choose a route below to preview it.</p>
+            <div id="stamps"></div>
+            <label><input type="checkbox" id="gates" checked> Show illuminated gates and live splits</label>
+          </details>
           <div class="daily-plan">
             <div class="daily-heading"><span class="eyebrow" id="daily-label">ROTATING DAILY RIDE</span><span id="daily-discoveries"></span></div>
             <p id="daily-destination"></p>
@@ -214,6 +220,7 @@
               <div class="profile-heading"><span class="eyebrow">Elevation profile</span><b id="ride-grade" aria-label="Current gradient">0.0%</b></div>
               <svg class="profile-chart" id="ride-profile" role="img"></svg>
               <div class="profile-scale"><span id="ride-profile-scale"></span><span id="ride-profile-length"></span></div>
+              <div id="gate-status" hidden><span id="gate-lights" aria-hidden="true"></span><span id="gate-label"></span></div>
               <div class="ride-discovery"><svg class="icon" aria-hidden="true"><use href="#pin-icon"/></svg><span id="ride-landmark"></span></div>
               <p class="ghost-readout" id="ghost-readout" hidden>
                 <span id="ghost-pace"></span>
@@ -271,6 +278,8 @@
         <div class="finish-progress" id="finish-progress" hidden>
           <div class="week-label"><span>This week</span><strong id="finished-weekly-minutes"></strong></div>
           <progress id="finished-weekly-progress" value="0" max="60" aria-label="Weekly cycling goal"></progress>
+          <p id="stamp-earned" hidden></p>
+          <details id="splits" hidden></details>
           <p id="completed-discovery" hidden></p>
           <p id="completed-ghost" hidden>Last lap saved for your ghost.</p>
           <p id="completed-mission" hidden></p>

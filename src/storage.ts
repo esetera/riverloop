@@ -27,6 +27,7 @@ export type Preferences = {
   quality: Quality
   scenario: ScenarioId
   weeklyGoal: number
+  gates: boolean
   ghost: boolean
   rideMode: RideMode
   targetCadence: number
@@ -50,6 +51,7 @@ export function defaultPreferences(): Preferences {
     quality: 'balanced',
     scenario: 'valley',
     weeklyGoal: 60,
+    gates: true,
     ghost: false,
     rideMode: 'hills',
     targetCadence: 75,
@@ -98,7 +100,7 @@ export function loadSave(): Save {
     if (isMusicStyle(saved.musicStyle)) preferences.musicStyle = saved.musicStyle
     if (typeof saved.musicVolume === 'number' && Number.isInteger(saved.musicVolume) &&
         saved.musicVolume >= 0 && saved.musicVolume <= 100) preferences.musicVolume = saved.musicVolume
-    for (const field of ['ambient', 'speech', 'music', 'cycling', 'muted', 'ghost', 'dailyWarmup'] as const) {
+    for (const field of ['ambient', 'speech', 'music', 'cycling', 'muted', 'ghost', 'gates', 'dailyWarmup'] as const) {
       if (typeof saved[field] === 'boolean') preferences[field] = saved[field]
     }
     if (saved.quality === 'light' || saved.quality === 'balanced' || saved.quality === 'high') {
@@ -136,6 +138,8 @@ export function loadSave(): Save {
       const discovered = savedProgress.discovered
       progress.discovered = scenarioIds.filter(id => discovered.includes(id))
     }
+    const stamps = savedProgress.stamps
+    if (Array.isArray(stamps)) progress.stamps = scenarioIds.filter(id => stamps.includes(id))
     if (Array.isArray(savedProgress.missions)) {
       const missions = savedProgress.missions
       progress.missions = scenarioIds.filter(id => missions.includes(id))
