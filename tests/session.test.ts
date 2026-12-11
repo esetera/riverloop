@@ -159,16 +159,18 @@ test('storage recovers from bad saves and preserves completed sessions', () => {
     assert.equal(loadSave().preferences.musicVolume, 50)
     const preferences = defaultPreferences()
     preferences.minutes = 7
+    preferences.gates = false
     preferences.dailyWarmup = false
     preferences.speech = false
     preferences.musicStyle = 'breaks'
     preferences.musicVolume = 0
     preferences.descriptions.Steady = 'Half a turn'
-    const ride = { seconds: 92.42, plannedSeconds: 420, laps: 0, endedAt: '2026-11-09T20:00:00.000Z' }
+    const ride = { seconds: 92.42, plannedSeconds: 420, laps: 0, endedAt: new Date().toISOString() }
     value = JSON.stringify({ version: 1, rides: [ride] })
     const progress = loadSave().progress
     assert.equal(progress.days[calendarDay(new Date(ride.endedAt))], 92.42)
     progress.discovered.push('coast')
+    progress.stamps = ['valley']
     writeSave(preferences, [ride], progress)
     assert.deepEqual(loadSave(), { version: 1, preferences, rides: [ride], progress })
 

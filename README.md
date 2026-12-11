@@ -21,6 +21,10 @@ Pick a **Ride scenario** and a ride length, then select **Start ride**. The defa
 
 **Rotating daily ride** starts the named featured route in one click. The route rotates with your local date. To ride the route shown in the picker, use **Start ride**. Ride past the landmark to discover it. Any finished ride counts its active time toward your weekly minutes, including rides you finish early. Your week starts on Monday, and you can change the 60-minute default goal in **Settings → Ride goals**.
 
+Open **Route passport** to choose a route by number. Complete a full lap at any pace to earn its gold stamp. Stamps stay in this browser across rides. Turn off the gates here for an unobstructed view.
+
+Each lap has four equal-distance sectors. Ride through three mint gates and the gold lap line. Each crossing shows your sector time and, from lap two, the difference from that sector on the previous lap. Select **Finish** or let the timer run out, then expand **Sector times** to compare laps. Gold marks the fastest times this ride. A dash means you finished before that gate.
+
 **Start mission** takes you to the selected route’s landmark. The mission finishes when you reach the landmark. The clock counts up and you can keep riding or finish whenever you like.
 
 Choose **Scenic** for an easy spin, **Steady** for a cadence target you set, or **Rolling Hills** for effort cues based on the road. Steady’s live coaching uses a paired cadence sensor and starts after warm-up. By default, the first completed lap of each day is an easy warm-up with no RPM target, across all routes. You can turn this off in **Settings → Ride goals**. Time, RPM, and BPM sit in a translucent panel at the lower left. The route and effort panels brighten for upcoming bends and effort changes. Tap **Details** to keep them bright.

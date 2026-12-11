@@ -1,11 +1,12 @@
 import './style.css'
+import { GateTimes, gatesPerLap, renderSplits } from './checkpoints.ts'
 import { RideAudio } from './audio.ts'
 import { RideRadio } from './ride-radio.ts'
 import { CadenceSensor } from './cadence.ts'
 import { CadenceRideInput, SimulatedRideInput } from './input.ts'
 import { HeartRateSensor } from './heart-rate.ts'
 import type { GhostRiderPose } from './ghost.ts'
-import { cadenceReplay, calendarDay, ClimbRecorder, dailyMinutes, dailyRoute, ghostKey, GhostReplay, ghostTime, LapRecorder, needsDailyWarmup, recordCadenceLap, recordMilestones, recordMinutes, weekSeconds, weekStart } from './progress.ts'
+import { cadenceReplay, calendarDay, ClimbRecorder, dailyMinutes, dailyRoute, ghostKey, GhostReplay, ghostTime, LapRecorder, lapSplits, needsDailyWarmup, recordCadenceLap, recordMilestones, recordMinutes, weekSeconds, weekStart } from './progress.ts'
 import { riverCenter } from './route.ts'
 import { drawProfile } from './profile.ts'
 import { berkeleyShore, coastEdge, echoLake, isScenarioId, scenarioIds, scenarios } from './scenarios.ts'
@@ -169,6 +170,39 @@ let lapRecorder = new LapRecorder(route.length)
 let replays: (number[] | undefined)[] = []
 let ghostReplays: (GhostReplay | undefined)[] = []
 let savedLastLap = false
+let gateTimes = new GateTimes()
+let earnedStamp = false
+const gateStatus = element('gate-status')
+const gateLabel = element('gate-label')
+const gateLights = element('gate-lights')
+const gates = element<HTMLInputElement>('gates')
+const stamps = element('stamps')
+for (const id of scenarioIds) {
+  const button = document.createElement('button')
+  button.type = 'button'
+  button.textContent = scenarios[id].number
+  button.addEventListener('click', () => changeScenario(id))
+  stamps.append(button)
+}
+function showPassport() {
+  const collected = rideProgressData.stamps ?? []
+  setText(element('passport-label'), `Route passport · ${collected.length} / ${scenarioIds.length} stamped`)
+  scenarioIds.forEach((id, i) => {
+    const button = stamps.children[i] as HTMLButtonElement
+    const stamped = collected.includes(id)
+    button.classList.toggle('stamped', stamped)
+    button.setAttribute('aria-pressed', String(id === scenarioId))
+    button.title = scenarios[id].title.join(' ') + (stamped ? ' · Stamped' : ' · Unstamped')
+    button.setAttribute('aria-label', button.title)
+  })
+}
+gates.addEventListener('change', () => {
+  preferences.gates = gates.checked
+  persist()
+})
+function recordSplit(split: number, time: number) {
+  if (split % (lapSplits / gatesPerLap) === 0) gateTimes.cross(time)
+}
 let debugLapDay: number | undefined
 let ghostRiders: (GhostRiderPose | undefined)[] = []
 let climbRecorder: ClimbRecorder | undefined
@@ -269,6 +303,7 @@ let rideMap: ReturnType<typeof makeMap>
 let rideProfile: ReturnType<typeof drawProfile>
 
 function showScenario() {
+  showPassport()
   const name = scenario.title.join(' ')
   const number = 'ROUTE ' + scenario.number
   document.title = 'Riverloop · ' + name
@@ -374,6 +409,7 @@ function showWeekly(label: HTMLElement, bar: HTMLProgressElement, today: number)
 }
 
 function showPlan() {
+  showPassport()
   const today = calendarDay()
   const featured = scenarios[dailyRoute(today)]
   setText(dailyLabel, rideProgressData.lastDaily === today ? 'DAILY RIDE COMPLETE' : 'ROTATING DAILY RIDE')
@@ -433,6 +469,7 @@ function showSettings() {
   efforts.forEach((effort, i) => { element<HTMLInputElement>(`description-${i}`).value = preferences.descriptions[effort] })
   qualityInput.value = preferences.quality
   weeklyGoalInput.value = String(preferences.weeklyGoal)
+  gates.checked = preferences.gates
   ghostEnabled.checked = preferences.ghost
   warmupEnabled.checked = preferences.dailyWarmup
   world?.setQuality(preferences.quality)
@@ -547,6 +584,15 @@ function showRide() {
   setText(lap, String(session.laps + 1).padStart(2, '0'))
   rideProgress.value = session.isMission ? Math.min(1, session.distance / discoveryDistance) : session.elapsed / session.duration
   rideMap(scenario.start + session.distance)
+  gateStatus.hidden = !preferences.gates
+  const splitVisible = preferences.gates && !session.debugged && session.elapsed < gateTimes.until
+  if (preferences.gates) {
+    const count = Math.floor(session.lapProgress * gatesPerLap)
+    const next = Math.ceil(((count + 1) / gatesPerLap - session.lapProgress) * route.length)
+    setText(gateLights, '◆'.repeat(count) + '◇'.repeat(gatesPerLap - count))
+    setText(gateLabel, splitVisible ? gateTimes.notice :
+      (count === gatesPerLap - 1 ? 'Lap line' : 'Gate ' + (count + 1)) + ' · ' + next + ' m')
+  }
   const showGhosts = session.usesCadence || preferences.ghost
   const lapTime = lapRecorder.lapElapsed(session.elapsed)
   const ghosts = showGhosts ? ghostReplays.map(replay => replay?.sample(session.elapsed)) : []
@@ -587,7 +633,7 @@ function showRide() {
   if (approachingTurn) setText(turnCue, near.right.dot(ahead.tangent) > 0 ? 'Right bend ahead' : 'Left bend ahead')
   const pinned = pinDetails.getAttribute('aria-pressed') === 'true'
   const showingCue = effortWarning || session.elapsed < Math.max(effortDetailsUntil, discoveryNoticeUntil)
-  rideScreen.dataset.details = String(pinned || approachingTurn || showingCue)
+  rideScreen.dataset.details = String(pinned || approachingTurn || showingCue || splitVisible)
   if (scenarioId === 'ideas' && lesson) {
     const lap = session.laps
     const chapter = chapterAt(lesson, lap)
@@ -611,6 +657,9 @@ function beginRide(minutes: number, day?: number, mission = false) {
   debugLapDay = undefined
   updateDailyWarmup(calendarDay())
   if (scenarioId === 'art') artGallery.start()
+  gateTimes = new GateTimes()
+  earnedStamp = false
+  world.checkpoints = preferences.gates
   world.startRide()
   setText(element('time-label'), mission ? 'RIDE TIME' : 'TIME LEFT')
   rideProgress.setAttribute('aria-label', mission ? 'Distance to mission destination' : 'Session progress')
@@ -663,6 +712,10 @@ function showCompletion() {
   const discovered = element('completed-discovery')
   discovered.hidden = !discoveryReached
   setText(discovered, `Reached ${scenario.discovery.name}`)
+  element('stamp-earned').hidden = !earnedStamp
+  setText(element('stamp-earned'), '◆ Passport stamped · ' + scenario.title.join(' '))
+  renderSplits(element<HTMLDetailsElement>('splits'), gateTimes)
+  completeScreen.scrollTop = 0
   const completedGhost = element('completed-ghost')
   completedGhost.hidden = !savedLastLap
   setText(completedGhost, session.usesCadence ? 'Completed laps saved as ghosts.' : 'Last lap saved for your ghost.')
@@ -709,8 +762,14 @@ function updateTime(now: number) {
   }
   if (!session.debugged) {
     climbRecorder?.update(session.elapsed, session.distance, cadenceSensor.rpm())
-    const trace = lapRecorder.update(session.elapsed, session.distance)
+    const trace = lapRecorder.update(session.elapsed, session.distance, recordSplit)
     if (trace) {
+      const collected = (rideProgressData.stamps ??= [])
+      if (!collected.includes(scenarioId)) {
+        collected.push(scenarioId)
+        earnedStamp = true
+        if (preferences.gates) gateTimes.notice = '◆ Passport stamped · Route ' + scenario.number
+      }
       if (session.usesCadence) {
         const histories = (rideProgressData.cadenceGhosts ??= {})
         histories[scenarioId] = recordCadenceLap(histories[scenarioId], trace)
@@ -818,10 +877,9 @@ function finishRide() {
   updateTime(performance.now())
   if (session.remaining > 0) {
     session.finish()
-    recordCompletedRide()
+    showCompletion()
   }
   setText(announcement, session.debugged ? 'Ride ended.' : 'Ride saved.')
-  returnToStart()
 }
 
 function toggleMute() {
